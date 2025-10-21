@@ -1,0 +1,2493 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الحضور والغياب - التعليم الثانوي الجزائري</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .notification {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-full">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">الثانوية الجزائرية</h1>
+                        <p class="text-sm text-gray-600">نظام إدارة الحضور والغياب</p>
+                    </div>
+                </div>
+                <div id="userInfo" class="hidden flex items-center space-x-3 space-x-reverse">
+                    <div class="text-right">
+                        <span id="userName" class="text-gray-900 font-medium block"></span>
+                        <span class="text-gray-500 text-sm">مرحباً بك</span>
+                    </div>
+                    <div id="userAvatar" class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                        <svg class="w-6 h-6 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifications -->
+    <div id="notifications" class="fixed top-20 left-4 z-50 space-y-2"></div>
+
+    <!-- Bottom Navigation -->
+    <nav id="bottomNav" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40">
+        <div class="flex justify-around items-center py-2">
+            <button id="navHome" onclick="switchTab('home')" class="flex flex-col items-center p-2 text-blue-600">
+                <div class="w-8 h-8 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                    </svg>
+                </div>
+                <span class="text-xs mt-1">الرئيسية</span>
+            </button>
+            <button id="navAttendance" onclick="switchTab('attendance')" class="flex flex-col items-center p-2 text-gray-400">
+                <div class="w-8 h-8 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                </div>
+                <span class="text-xs mt-1">الحضور</span>
+            </button>
+            <button id="navReports" onclick="switchTab('reports')" class="flex flex-col items-center p-2 text-gray-400">
+                <div class="w-8 h-8 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                    </svg>
+                </div>
+                <span class="text-xs mt-1">التقارير</span>
+            </button>
+            <button id="navSchedule" onclick="switchTab('schedule')" class="flex flex-col items-center p-2 text-gray-400">
+                <div class="w-8 h-8 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/>
+                    </svg>
+                </div>
+                <span class="text-xs mt-1">البرنامج</span>
+            </button>
+            <button id="navSettings" onclick="switchTab('settings')" class="flex flex-col items-center p-2 text-gray-400">
+                <div class="w-8 h-8 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.82,11.69,4.82,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+                    </svg>
+                </div>
+                <span class="text-xs mt-1">الإعدادات</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="min-h-full flex items-center justify-center py-12 px-4">
+        <div class="max-w-md w-full space-y-8">
+            <!-- Header -->
+            <div class="text-center">
+                <div class="w-20 h-20 bg-blue-600 rounded-lg flex items-center justify-center mx-auto mb-6">
+                    <svg class="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
+                    </svg>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">الثانوية الجزائرية</h2>
+                <p class="text-gray-600">نظام إدارة الحضور والغياب الإلكتروني</p>
+            </div>
+
+            <!-- User Type Selection -->
+            <div id="userTypeSelection" class="space-y-4">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-6 text-center">اختر نوع الحساب</h3>
+                    <div class="space-y-3">
+                        <button onclick="selectUserType('admin')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 px-6 rounded-lg font-medium transition-colors">
+                            مدير المؤسسة
+                        </button>
+                        
+                        <button onclick="selectUserType('teacher')" class="w-full bg-green-600 hover:bg-green-700 text-white py-4 px-6 rounded-lg font-medium transition-colors">
+                            أستاذ
+                        </button>
+                        
+                        <button onclick="selectUserType('parent')" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-4 px-6 rounded-lg font-medium transition-colors">
+                            ولي الأمر
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="hidden">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center mb-6">
+                        <button onclick="backToUserSelection()" class="ml-3 p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                            </svg>
+                        </button>
+                        <h3 class="text-xl font-bold text-gray-900">تسجيل الدخول</h3>
+                    </div>
+
+                    <form onsubmit="login(event)" class="space-y-4">
+                        <div>
+                            <input type="email" id="email" required placeholder="البريد الإلكتروني" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+
+                        <div>
+                            <input type="password" id="password" required placeholder="كلمة المرور" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg font-medium transition-colors">
+                            دخول
+                        </button>
+                    </form>
+
+
+
+                    <div class="mt-4 text-center">
+                        <button onclick="showRegisterForm()" class="text-blue-600 hover:text-blue-800 text-sm transition-colors">
+                            إنشاء حساب جديد
+                        </button>
+                    </div>
+
+                    <!-- Admin Login Info -->
+                    <div id="adminLoginInfo" class="hidden mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                        <h4 class="text-sm font-medium text-blue-800 mb-2">بيانات دخول المدير:</h4>
+                        <p class="text-xs text-blue-700">البريد الإلكتروني: admin@school.dz</p>
+                        <p class="text-xs text-blue-700">كلمة المرور: admin123</p>
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Form -->
+    <div id="registerPage" class="hidden container mx-auto px-4 py-8">
+        <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-900 mb-6 text-center">إنشاء حساب جديد</h2>
+            <form onsubmit="register(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label for="regName" class="block text-sm font-medium text-gray-700 mb-2">الاسم الكامل</label>
+                        <input type="text" id="regName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="regEmail" class="block text-sm font-medium text-gray-700 mb-2">البريد الإلكتروني</label>
+                        <input type="email" id="regEmail" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="regPassword" class="block text-sm font-medium text-gray-700 mb-2">كلمة المرور</label>
+                        <input type="password" id="regPassword" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <div id="teacherFields" class="hidden">
+                        <label for="subject" class="block text-sm font-medium text-gray-700 mb-2">المادة المدرسة</label>
+                        <select id="subject" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="">اختر المادة</option>
+                            <option value="math">الرياضيات</option>
+                            <option value="physics">الفيزياء</option>
+                            <option value="chemistry">الكيمياء</option>
+                            <option value="arabic">اللغة العربية</option>
+                            <option value="french">اللغة الفرنسية</option>
+                            <option value="english">اللغة الإنجليزية</option>
+                            <option value="history">التاريخ</option>
+                            <option value="geography">الجغرافيا</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white py-3 px-4 rounded-lg font-medium transition-all">
+                        إنشاء الحساب
+                    </button>
+                </div>
+            </form>
+            <div class="mt-4 text-center">
+                <button onclick="showLoginForm()" class="text-blue-600 hover:text-blue-800 text-sm">
+                    العودة لتسجيل الدخول
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden container mx-auto px-4 py-8 pb-20">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M16 4c0-1.11.89-2 2-2s2 .89 2 2-.89 2-2 2-2-.89-2-2zM4 18v-4h3v4h2v-7.5c0-.83.67-1.5 1.5-1.5S12 9.67 12 10.5V18h2v-4h3v4h2V9c0-1.1-.9-2-2-2h-3c-.55 0-1 .45-1 1v1.5c0 .28-.22.5-.5.5s-.5-.22-.5-.5V8c0-.55-.45-1-1-1H4c-1.1 0-2 .9-2 2v9h2z"/>
+                        </svg>
+                    </div>
+                    <div class="mr-3">
+                        <p class="text-sm text-gray-600">إجمالي التلاميذ</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalStudents">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-green-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </div>
+                    <div class="mr-3">
+                        <p class="text-sm text-gray-600">الأساتذة</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalTeachers">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-orange-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M16 4c0-1.11.89-2 2-2s2 .89 2 2-.89 2-2 2-2-.89-2-2zM4 18v-4h3v4h2v-7.5c0-.83.67-1.5 1.5-1.5S12 9.67 12 10.5V18h2v-4h3v4h2V9c0-1.1-.9-2-2-2h-3c-.55 0-1 .45-1 1v1.5c0 .28-.22.5-.5.5s-.5-.22-.5-.5V8c0-.55-.45-1-1-1H4c-1.1 0-2 .9-2 2v9h2z"/>
+                        </svg>
+                    </div>
+                    <div class="mr-3">
+                        <p class="text-sm text-gray-600">أولياء الأمور</p>
+                        <p class="text-2xl font-bold text-gray-900" id="totalParents">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </div>
+                    <div class="mr-3">
+                        <p class="text-sm text-gray-600">طلبات الموافقة</p>
+                        <p class="text-2xl font-bold text-gray-900" id="pendingApprovals">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Students Management -->
+            <div class="lg:col-span-2 bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-bold text-gray-900">إدارة التلاميذ</h3>
+                    <button onclick="showAddStudentForm()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors font-medium">
+                        إضافة تلميذ جديد
+                    </button>
+                </div>
+                <div id="studentsList" class="space-y-3"></div>
+            </div>
+
+            <!-- Pending Approvals -->
+            <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+                <h3 class="text-lg font-bold text-gray-900 mb-6">طلبات الموافقة</h3>
+                <div id="approvalsList" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- Entry Permits Section -->
+        <div class="mt-6 bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold text-gray-900">بطاقات السماح بالدخول</h3>
+                <button onclick="showCreateEntryPermitForm()" class="bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white px-4 py-2 rounded-lg transition-colors font-medium">
+                    إنشاء بطاقة سماح
+                </button>
+            </div>
+            <div id="entryPermitsList" class="space-y-4"></div>
+        </div>
+
+        <!-- Attendance Reports Section -->
+        <div class="mt-6 bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+            <h3 class="text-lg font-bold text-gray-900 mb-6">تقارير الحضور والغياب</h3>
+            <div id="attendanceReportsList" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Teacher Dashboard -->
+    <div id="teacherDashboard" class="hidden container mx-auto px-4 py-8 pb-20">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+                <h3 class="text-xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent mb-6">تسجيل الحضور والغياب</h3>
+                <div class="mb-4">
+                    <label for="classSelect" class="block text-sm font-medium text-gray-700 mb-2">اختر القسم</label>
+                    <select id="classSelect" onchange="loadClassStudents()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">اختر القسم</option>
+                        <optgroup label="السنة الأولى - جذع مشترك علوم وتكنولوجيا">
+                            <option value="1ST1">1 ج.م ع.ت 1</option>
+                            <option value="1ST2">1 ج.م ع.ت 2</option>
+                            <option value="1ST3">1 ج.م ع.ت 3</option>
+                            <option value="1ST4">1 ج.م ع.ت 4</option>
+                            <option value="1ST5">1 ج.م ع.ت 5</option>
+                        </optgroup>
+                        <optgroup label="السنة الأولى - جذع مشترك آداب">
+                            <option value="1LA1">1 ج.م آداب 1</option>
+                            <option value="1LA2">1 ج.م آداب 2</option>
+                            <option value="1LA3">1 ج.م آداب 3</option>
+                        </optgroup>
+                        <optgroup label="السنة الثانية">
+                            <option value="2M1">2 رياضيات 1</option>
+                            <option value="2SE1">2 علوم تجريبية 1</option>
+                            <option value="2SE2">2 علوم تجريبية 2</option>
+                            <option value="2TM1">2 تقني رياضياتي 1</option>
+                            <option value="2TM2">2 تقني رياضياتي 2</option>
+                            <option value="2GE1">2 تسيير واقتصاد 1</option>
+                            <option value="2GE2">2 تسيير واقتصاد 2</option>
+                            <option value="2LP1">2 آداب وفلسفة 1</option>
+                            <option value="2LP2">2 آداب وفلسفة 2</option>
+                            <option value="2LE1">2 لغات أجنبية 1</option>
+                            <option value="2LE2">2 لغات أجنبية 2</option>
+                        </optgroup>
+                        <optgroup label="السنة الثالثة">
+                            <option value="3M1">3 رياضيات 1</option>
+                            <option value="3TM1">3 تقني رياضياتي 1</option>
+                            <option value="3TM2">3 تقني رياضياتي 2</option>
+                            <option value="3SE1">3 علوم تجريبية 1</option>
+                            <option value="3SE2">3 علوم تجريبية 2</option>
+                            <option value="3SE3">3 علوم تجريبية 3</option>
+                            <option value="3GE1">3 تسيير واقتصاد 1</option>
+                            <option value="3GE2">3 تسيير واقتصاد 2</option>
+                            <option value="3LP1">3 آداب وفلسفة 1</option>
+                            <option value="3LP2">3 آداب وفلسفة 2</option>
+                            <option value="3LP3">3 آداب وفلسفة 3</option>
+                            <option value="3LE1">3 لغات أجنبية 1</option>
+                            <option value="3LE2">3 لغات أجنبية 2</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div id="attendanceList" class="space-y-3"></div>
+                <div id="attendanceActions" class="hidden mt-6 p-4 bg-gray-50 rounded-lg border-t">
+                    <div class="flex justify-between items-center">
+                        <div class="text-sm text-gray-600">
+                            <span id="attendanceSummary"></span>
+                        </div>
+                        <div class="flex space-x-3 space-x-reverse">
+                            <button onclick="sendAttendanceReport()" class="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-6 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 font-medium">
+                                إرسال التقرير للإدارة
+                            </button>
+                            <button onclick="resetAttendance()" class="bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white px-6 py-2 rounded-lg transition-all duration-300 transform hover:scale-105 font-medium">
+                                إعادة تعيين
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+                <h3 class="text-xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-6">الإشعارات</h3>
+                <div id="teacherNotifications" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parent Dashboard -->
+    <div id="parentDashboard" class="hidden container mx-auto px-4 py-8 pb-20">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+                <h3 class="text-xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent mb-6">بطاقات الأبناء</h3>
+                <div id="childrenCards" class="space-y-4"></div>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+                <h3 class="text-xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent mb-6">الإشعارات</h3>
+                <div id="parentNotifications" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Dashboard -->
+    <div id="reportsDashboard" class="hidden container mx-auto px-4 py-8 pb-20">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Behavior Reports -->
+            <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+                <h3 class="text-xl font-bold bg-gradient-to-r from-red-600 to-pink-600 bg-clip-text text-transparent mb-6">التقارير السلوكية</h3>
+                <div class="mb-4">
+                    <button onclick="showBehaviorReportForm()" class="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-6 py-3 rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg font-medium">
+                        إنشاء تقرير سلوكي
+                    </button>
+                </div>
+                <div id="behaviorReportsList" class="space-y-4"></div>
+            </div>
+
+            <!-- Summons Management -->
+            <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+                <h3 class="text-xl font-bold bg-gradient-to-r from-yellow-600 to-orange-600 bg-clip-text text-transparent mb-6">إدارة الاستدعاءات</h3>
+                <div class="mb-4">
+                    <button onclick="showCreateSummonsForm()" class="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white px-6 py-3 rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg font-medium">
+                        إنشاء استدعاء جديد
+                    </button>
+                </div>
+                <div id="summonsList" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- Class Lists Management -->
+        <div class="mt-6 bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+            <h3 class="text-xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent mb-6">قوائم الأقسام</h3>
+            <div class="mb-4 flex flex-wrap gap-4">
+                <select id="exportClassSelect" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">اختر القسم للتصدير</option>
+                    <optgroup label="السنة الأولى - جذع مشترك علوم وتكنولوجيا">
+                        <option value="1ST1">1 ج.م ع.ت 1</option>
+                        <option value="1ST2">1 ج.م ع.ت 2</option>
+                        <option value="1ST3">1 ج.م ع.ت 3</option>
+                        <option value="1ST4">1 ج.م ع.ت 4</option>
+                        <option value="1ST5">1 ج.م ع.ت 5</option>
+                    </optgroup>
+                    <optgroup label="السنة الأولى - جذع مشترك آداب">
+                        <option value="1LA1">1 ج.م آداب 1</option>
+                        <option value="1LA2">1 ج.م آداب 2</option>
+                        <option value="1LA3">1 ج.م آداب 3</option>
+                    </optgroup>
+                    <optgroup label="السنة الثانية">
+                        <option value="2M1">2 رياضيات 1</option>
+                        <option value="2SE1">2 علوم تجريبية 1</option>
+                        <option value="2SE2">2 علوم تجريبية 2</option>
+                        <option value="2TM1">2 تقني رياضياتي 1</option>
+                        <option value="2TM2">2 تقني رياضياتي 2</option>
+                        <option value="2GE1">2 تسيير واقتصاد 1</option>
+                        <option value="2GE2">2 تسيير واقتصاد 2</option>
+                        <option value="2LP1">2 آداب وفلسفة 1</option>
+                        <option value="2LP2">2 آداب وفلسفة 2</option>
+                        <option value="2LE1">2 لغات أجنبية 1</option>
+                        <option value="2LE2">2 لغات أجنبية 2</option>
+                    </optgroup>
+                    <optgroup label="السنة الثالثة">
+                        <option value="3M1">3 رياضيات 1</option>
+                        <option value="3TM1">3 تقني رياضياتي 1</option>
+                        <option value="3TM2">3 تقني رياضياتي 2</option>
+                        <option value="3SE1">3 علوم تجريبية 1</option>
+                        <option value="3SE2">3 علوم تجريبية 2</option>
+                        <option value="3SE3">3 علوم تجريبية 3</option>
+                        <option value="3GE1">3 تسيير واقتصاد 1</option>
+                        <option value="3GE2">3 تسيير واقتصاد 2</option>
+                        <option value="3LP1">3 آداب وفلسفة 1</option>
+                        <option value="3LP2">3 آداب وفلسفة 2</option>
+                        <option value="3LP3">3 آداب وفلسفة 3</option>
+                        <option value="3LE1">3 لغات أجنبية 1</option>
+                        <option value="3LE2">3 لغات أجنبية 2</option>
+                    </optgroup>
+                </select>
+                <button onclick="exportClassToExcel()" class="bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white px-6 py-3 rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg font-medium">
+                    تصدير إلى Excel
+                </button>
+            </div>
+            <div id="classListPreview" class="mt-4"></div>
+        </div>
+    </div>
+
+    <!-- Schedule Dashboard -->
+    <div id="scheduleDashboard" class="hidden container mx-auto px-4 py-8 pb-20">
+        <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+            <h3 class="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-6">البرنامج الدراسي</h3>
+            <div id="weeklySchedule" class="overflow-x-auto">
+                <table class="w-full border-collapse border border-gray-300">
+                    <thead>
+                        <tr class="bg-gradient-to-r from-purple-100 to-blue-100">
+                            <th class="border border-gray-300 p-2">الوقت</th>
+                            <th class="border border-gray-300 p-2">الأحد</th>
+                            <th class="border border-gray-300 p-2">الاثنين</th>
+                            <th class="border border-gray-300 p-2">الثلاثاء</th>
+                            <th class="border border-gray-300 p-2">الأربعاء</th>
+                            <th class="border border-gray-300 p-2">الخميس</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody">
+                        <!-- Schedule will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Dashboard -->
+    <div id="settingsDashboard" class="hidden container mx-auto px-4 py-8 pb-20">
+        <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 border border-white/20">
+            <h3 class="text-xl font-bold bg-gradient-to-r from-gray-600 to-gray-800 bg-clip-text text-transparent mb-6">إعدادات الحساب</h3>
+            <div class="space-y-6">
+                <div class="border-b border-gray-200 pb-4">
+                    <h4 class="text-lg font-medium text-gray-800 mb-2">معلومات الحساب</h4>
+                    <p class="text-gray-600">الاسم: <span id="settingsUserName"></span></p>
+                    <p class="text-gray-600">البريد الإلكتروني: <span id="settingsUserEmail"></span></p>
+                    <p class="text-gray-600">نوع الحساب: <span id="settingsUserType"></span></p>
+                </div>
+                <div class="border-b border-gray-200 pb-4">
+                    <h4 class="text-lg font-medium text-gray-800 mb-2">الإعدادات العامة</h4>
+                    <div class="space-y-3">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="notificationsEnabled" class="ml-2" checked>
+                            <span>تفعيل الإشعارات</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" id="emailNotifications" class="ml-2" checked>
+                            <span>إشعارات البريد الإلكتروني</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <button onclick="logout()" class="bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-6 py-3 rounded-2xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg font-medium">
+                        تسجيل الخروج
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Card Modal -->
+    <div id="studentCardModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 modal-backdrop">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 border border-white/20 fade-in">
+            <div class="text-center">
+                <div class="w-24 h-24 bg-gradient-to-r from-blue-500 to-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-12 h-12 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                </div>
+                <h3 id="studentName" class="text-2xl font-bold text-gray-800 mb-2"></h3>
+                <p id="studentClass" class="text-gray-600 mb-4"></p>
+                <p id="studentId" class="text-sm text-gray-500 mb-6"></p>
+                
+                <div class="space-y-4">
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-sm text-gray-600 mb-2">رمز QR</p>
+                        <canvas id="qrCode" class="mx-auto"></canvas>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-sm text-gray-600 mb-2">الكود الشريطي</p>
+                        <svg id="barcode" class="mx-auto"></svg>
+                    </div>
+                </div>
+                
+                <button onclick="closeStudentCard()" class="mt-6 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white px-6 py-2 rounded-lg transition-all duration-300 transform hover:scale-105">
+                    إغلاق
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div id="addStudentModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 modal-backdrop">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 border border-white/20 fade-in">
+            <h3 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-6 text-center">إضافة تلميذ جديد</h3>
+            <form onsubmit="addStudent(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label for="newStudentName" class="block text-sm font-medium text-gray-700 mb-2">اسم التلميذ</label>
+                        <input type="text" id="newStudentName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="newStudentClass" class="block text-sm font-medium text-gray-700 mb-2">القسم</label>
+                        <select id="newStudentClass" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">اختر القسم</option>
+                            <optgroup label="السنة الأولى - جذع مشترك علوم وتكنولوجيا">
+                                <option value="1ST1">1 ج.م ع.ت 1</option>
+                                <option value="1ST2">1 ج.م ع.ت 2</option>
+                                <option value="1ST3">1 ج.م ع.ت 3</option>
+                                <option value="1ST4">1 ج.م ع.ت 4</option>
+                                <option value="1ST5">1 ج.م ع.ت 5</option>
+                            </optgroup>
+                            <optgroup label="السنة الأولى - جذع مشترك آداب">
+                                <option value="1LA1">1 ج.م آداب 1</option>
+                                <option value="1LA2">1 ج.م آداب 2</option>
+                                <option value="1LA3">1 ج.م آداب 3</option>
+                            </optgroup>
+                            <optgroup label="السنة الثانية">
+                                <option value="2M1">2 رياضيات 1</option>
+                                <option value="2SE1">2 علوم تجريبية 1</option>
+                                <option value="2SE2">2 علوم تجريبية 2</option>
+                                <option value="2TM1">2 تقني رياضياتي 1</option>
+                                <option value="2TM2">2 تقني رياضياتي 2</option>
+                                <option value="2GE1">2 تسيير واقتصاد 1</option>
+                                <option value="2GE2">2 تسيير واقتصاد 2</option>
+                                <option value="2LP1">2 آداب وفلسفة 1</option>
+                                <option value="2LP2">2 آداب وفلسفة 2</option>
+                                <option value="2LE1">2 لغات أجنبية 1</option>
+                                <option value="2LE2">2 لغات أجنبية 2</option>
+                            </optgroup>
+                            <optgroup label="السنة الثالثة">
+                                <option value="3M1">3 رياضيات 1</option>
+                                <option value="3TM1">3 تقني رياضياتي 1</option>
+                                <option value="3TM2">3 تقني رياضياتي 2</option>
+                                <option value="3SE1">3 علوم تجريبية 1</option>
+                                <option value="3SE2">3 علوم تجريبية 2</option>
+                                <option value="3SE3">3 علوم تجريبية 3</option>
+                                <option value="3GE1">3 تسيير واقتصاد 1</option>
+                                <option value="3GE2">3 تسيير واقتصاد 2</option>
+                                <option value="3LP1">3 آداب وفلسفة 1</option>
+                                <option value="3LP2">3 آداب وفلسفة 2</option>
+                                <option value="3LP3">3 آداب وفلسفة 3</option>
+                                <option value="3LE1">3 لغات أجنبية 1</option>
+                                <option value="3LE2">3 لغات أجنبية 2</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="registrationNumber" class="block text-sm font-medium text-gray-700 mb-2">رقم التسجيل</label>
+                        <input type="text" id="registrationNumber" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="مثال: 2024001">
+                    </div>
+                    <div>
+                        <label for="parentEmail" class="block text-sm font-medium text-gray-700 mb-2">بريد ولي الأمر</label>
+                        <input type="email" id="parentEmail" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إضافة
+                        </button>
+                        <button type="button" onclick="closeAddStudentForm()" class="flex-1 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إلغاء
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Behavior Report Modal -->
+    <div id="behaviorReportModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 modal-backdrop">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 border border-white/20 fade-in">
+            <h3 class="text-2xl font-bold bg-gradient-to-r from-red-600 to-pink-600 bg-clip-text text-transparent mb-6 text-center">تقرير سلوكي</h3>
+            <form onsubmit="submitBehaviorReport(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label for="reportStudentSelect" class="block text-sm font-medium text-gray-700 mb-2">اختر التلميذ</label>
+                        <select id="reportStudentSelect" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500">
+                            <option value="">اختر التلميذ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="behaviorType" class="block text-sm font-medium text-gray-700 mb-2">نوع المشكل</label>
+                        <select id="behaviorType" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500">
+                            <option value="">اختر نوع المشكل</option>
+                            <option value="disruption">إزعاج في القسم</option>
+                            <option value="absence">غياب متكرر</option>
+                            <option value="homework">عدم أداء الواجبات</option>
+                            <option value="disrespect">عدم احترام الأستاذ</option>
+                            <option value="fighting">شجار مع الزملاء</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="behaviorDescription" class="block text-sm font-medium text-gray-700 mb-2">وصف المشكل</label>
+                        <textarea id="behaviorDescription" required rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="اكتب تفاصيل المشكل السلوكي..."></textarea>
+                    </div>
+                    <div>
+                        <label for="behaviorSeverity" class="block text-sm font-medium text-gray-700 mb-2">درجة الخطورة</label>
+                        <select id="behaviorSeverity" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500">
+                            <option value="">اختر درجة الخطورة</option>
+                            <option value="low">بسيط</option>
+                            <option value="medium">متوسط</option>
+                            <option value="high">خطير</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إرسال التقرير
+                        </button>
+                        <button type="button" onclick="closeBehaviorReportForm()" class="flex-1 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إلغاء
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summons Modal -->
+    <div id="summonsModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 modal-backdrop">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 border border-white/20 fade-in">
+            <h3 class="text-2xl font-bold bg-gradient-to-r from-yellow-600 to-orange-600 bg-clip-text text-transparent mb-6 text-center">إرسال استدعاء</h3>
+            <form onsubmit="sendSummonsRequest(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label for="summonsReason" class="block text-sm font-medium text-gray-700 mb-2">سبب الاستدعاء</label>
+                        <select id="summonsReason" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500">
+                            <option value="">اختر السبب</option>
+                            <option value="behavior">مشكل سلوكي</option>
+                            <option value="academic">مشكل أكاديمي</option>
+                            <option value="absence">غياب متكرر</option>
+                            <option value="meeting">اجتماع عام</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="summonsDescription" class="block text-sm font-medium text-gray-700 mb-2">تفاصيل الاستدعاء</label>
+                        <textarea id="summonsDescription" required rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500" placeholder="اكتب تفاصيل سبب الاستدعاء..."></textarea>
+                    </div>
+                    <div>
+                        <label for="summonsDate" class="block text-sm font-medium text-gray-700 mb-2">تاريخ الاستدعاء المقترح</label>
+                        <input type="date" id="summonsDate" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500">
+                    </div>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إرسال الاستدعاء
+                        </button>
+                        <button type="button" onclick="closeSummonsForm()" class="flex-1 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إلغاء
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Summons Modal -->
+    <div id="createSummonsModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 modal-backdrop">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 border border-white/20 fade-in">
+            <h3 class="text-2xl font-bold bg-gradient-to-r from-yellow-600 to-orange-600 bg-clip-text text-transparent mb-6 text-center">إنشاء استدعاء جديد</h3>
+            <form onsubmit="createNewSummons(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label for="createSummonsStudent" class="block text-sm font-medium text-gray-700 mb-2">اختر التلميذ</label>
+                        <select id="createSummonsStudent" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500">
+                            <option value="">اختر التلميذ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="createSummonsReason" class="block text-sm font-medium text-gray-700 mb-2">سبب الاستدعاء</label>
+                        <select id="createSummonsReason" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500">
+                            <option value="">اختر السبب</option>
+                            <option value="behavior">مشكل سلوكي</option>
+                            <option value="academic">مشكل أكاديمي</option>
+                            <option value="absence">غياب متكرر</option>
+                            <option value="meeting">اجتماع عام</option>
+                            <option value="discipline">مشكل انضباطي</option>
+                            <option value="performance">ضعف في الأداء</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="createSummonsDescription" class="block text-sm font-medium text-gray-700 mb-2">تفاصيل الاستدعاء</label>
+                        <textarea id="createSummonsDescription" required rows="4" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500" placeholder="اكتب تفاصيل سبب الاستدعاء..."></textarea>
+                    </div>
+                    <div>
+                        <label for="createSummonsDate" class="block text-sm font-medium text-gray-700 mb-2">تاريخ الاستدعاء المقترح</label>
+                        <input type="date" id="createSummonsDate" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500">
+                    </div>
+                    <div>
+                        <label for="createSummonsTime" class="block text-sm font-medium text-gray-700 mb-2">وقت الاستدعاء</label>
+                        <input type="time" id="createSummonsTime" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500">
+                    </div>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إنشاء الاستدعاء
+                        </button>
+                        <button type="button" onclick="closeCreateSummonsForm()" class="flex-1 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إلغاء
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Entry Permit Modal -->
+    <div id="entryPermitModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 modal-backdrop">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 border border-white/20 fade-in">
+            <h3 class="text-2xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent mb-6 text-center">إنشاء بطاقة سماح بالدخول</h3>
+            <form onsubmit="createEntryPermit(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label for="permitStudent" class="block text-sm font-medium text-gray-700 mb-2">اختر التلميذ</label>
+                        <select id="permitStudent" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">اختر التلميذ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="permitReason" class="block text-sm font-medium text-gray-700 mb-2">سبب التأخر/الغياب</label>
+                        <select id="permitReason" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">اختر السبب</option>
+                            <option value="medical">ظروف صحية</option>
+                            <option value="family">ظروف عائلية</option>
+                            <option value="transport">مشاكل في النقل</option>
+                            <option value="weather">ظروف جوية</option>
+                            <option value="emergency">حالة طارئة</option>
+                            <option value="appointment">موعد طبي</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="permitDescription" class="block text-sm font-medium text-gray-700 mb-2">تفاصيل السبب</label>
+                        <textarea id="permitDescription" required rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="اكتب تفاصيل سبب التأخر أو الغياب..."></textarea>
+                    </div>
+                    <div>
+                        <label for="permitDate" class="block text-sm font-medium text-gray-700 mb-2">تاريخ السماح</label>
+                        <input type="date" id="permitDate" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label for="permitTimeFrom" class="block text-sm font-medium text-gray-700 mb-2">من الساعة</label>
+                        <input type="time" id="permitTimeFrom" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label for="permitTimeTo" class="block text-sm font-medium text-gray-700 mb-2">إلى الساعة</label>
+                        <input type="time" id="permitTimeTo" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إنشاء البطاقة
+                        </button>
+                        <button type="button" onclick="closeEntryPermitForm()" class="flex-1 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                            إلغاء
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Entry Permit View Modal -->
+    <div id="entryPermitViewModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 modal-backdrop">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-lg w-full mx-4 border border-white/20 fade-in">
+            <div class="text-center">
+                <!-- Header -->
+                <div class="mb-6">
+                    <div class="w-20 h-20 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">الثانوية الجزائرية</h2>
+                    <h3 class="text-xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">بطاقة سماح بالدخول</h3>
+                </div>
+
+                <!-- Student Info -->
+                <div class="bg-gray-50 p-6 rounded-lg mb-6 text-right">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-span-2 border-b border-gray-300 pb-3 mb-3">
+                            <h4 class="text-lg font-bold text-gray-800 text-center">بيانات التلميذ</h4>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">اسم التلميذ:</p>
+                            <p id="viewPermitStudentName" class="font-bold text-gray-800"></p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">رقم التلميذ:</p>
+                            <p id="viewPermitStudentId" class="font-bold text-gray-800"></p>
+                        </div>
+                        <div class="col-span-2">
+                            <p class="text-sm text-gray-600">القسم:</p>
+                            <p id="viewPermitStudentClass" class="font-bold text-blue-600 text-lg"></p>
+                        </div>
+                        <div class="col-span-2 border-b border-gray-300 pb-3 mb-3 mt-3">
+                            <h4 class="text-lg font-bold text-gray-800 text-center">تفاصيل السماح</h4>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">التاريخ:</p>
+                            <p id="viewPermitDate" class="font-bold text-gray-800"></p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">الفترة الزمنية:</p>
+                            <p class="font-bold text-gray-800">
+                                <span id="viewPermitTimeFrom"></span> - <span id="viewPermitTimeTo"></span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm text-gray-600">السبب:</p>
+                        <p id="viewPermitReason" class="font-bold text-gray-800"></p>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm text-gray-600">التفاصيل:</p>
+                        <p id="viewPermitDescription" class="text-gray-700"></p>
+                    </div>
+                </div>
+
+                <!-- QR Code -->
+                <div class="bg-gray-50 p-4 rounded-lg mb-6">
+                    <p class="text-sm text-gray-600 mb-2">رمز التحقق</p>
+                    <canvas id="permitQrCode" class="mx-auto"></canvas>
+                </div>
+
+                <!-- Footer -->
+                <div class="text-xs text-gray-500 mb-6">
+                    <p>رقم البطاقة: <span id="viewPermitId"></span></p>
+                    <p>تاريخ الإصدار: <span id="viewPermitIssueDate"></span></p>
+                    <p>صادرة عن: إدارة المؤسسة</p>
+                </div>
+
+                <div class="flex space-x-4 space-x-reverse">
+                    <button onclick="printEntryPermit()" class="flex-1 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                        طباعة البطاقة
+                    </button>
+                    <button onclick="closeEntryPermitView()" class="flex-1 bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentUser = null;
+        let currentUserType = null;
+        let students = [];
+        let teachers = [];
+        let parents = [];
+        let pendingApprovals = [];
+        let notifications = [];
+        let behaviorReports = [];
+        let summonsRequests = [];
+        let attendanceReports = [];
+        let entryPermits = [];
+        let currentAttendanceSession = null;
+        let algerianSchedule = {};
+        let currentTab = 'home';
+
+        // Initialize sample data
+        function initializeData() {
+            students = [];
+            teachers = [];
+            parents = [];
+            pendingApprovals = [];
+            notifications = [];
+            behaviorReports = [];
+            summonsRequests = [];
+            
+            // Initialize Algerian curriculum schedule
+            algerianSchedule = {
+                '1AS': {
+                    'الأحد': [
+                        { time: '08:00-08:45', subject: 'الرياضيات', teacher: 'أ. محمد بن علي' },
+                        { time: '08:45-09:30', subject: 'الفيزياء', teacher: 'أ. فاطمة أحمد' },
+                        { time: '09:45-10:30', subject: 'اللغة العربية', teacher: 'أ. عبد الله سعيد' },
+                        { time: '10:30-11:15', subject: 'اللغة الفرنسية', teacher: 'أ. مريم حسن' },
+                        { time: '11:30-12:15', subject: 'التاريخ والجغرافيا', teacher: 'أ. أحمد محمد' },
+                        { time: '12:15-13:00', subject: 'التربية الإسلامية', teacher: 'أ. يوسف علي' }
+                    ],
+                    'الاثنين': [
+                        { time: '08:00-08:45', subject: 'الكيمياء', teacher: 'أ. سعاد محمد' },
+                        { time: '08:45-09:30', subject: 'الرياضيات', teacher: 'أ. محمد بن علي' },
+                        { time: '09:45-10:30', subject: 'اللغة الإنجليزية', teacher: 'أ. نادية أحمد' },
+                        { time: '10:30-11:15', subject: 'علوم الطبيعة والحياة', teacher: 'أ. خالد حسن' },
+                        { time: '11:30-12:15', subject: 'اللغة العربية', teacher: 'أ. عبد الله سعيد' },
+                        { time: '12:15-13:00', subject: 'التربية البدنية', teacher: 'أ. عمر محمد' }
+                    ],
+                    'الثلاثاء': [
+                        { time: '08:00-08:45', subject: 'الفيزياء', teacher: 'أ. فاطمة أحمد' },
+                        { time: '08:45-09:30', subject: 'الرياضيات', teacher: 'أ. محمد بن علي' },
+                        { time: '09:45-10:30', subject: 'اللغة الفرنسية', teacher: 'أ. مريم حسن' },
+                        { time: '10:30-11:15', subject: 'الفلسفة', teacher: 'أ. حسام الدين' },
+                        { time: '11:30-12:15', subject: 'الإعلام الآلي', teacher: 'أ. سمير علي' },
+                        { time: '12:15-13:00', subject: 'التربية الفنية', teacher: 'أ. ليلى محمد' }
+                    ],
+                    'الأربعاء': [
+                        { time: '08:00-08:45', subject: 'الكيمياء', teacher: 'أ. سعاد محمد' },
+                        { time: '08:45-09:30', subject: 'علوم الطبيعة والحياة', teacher: 'أ. خالد حسن' },
+                        { time: '09:45-10:30', subject: 'اللغة الإنجليزية', teacher: 'أ. نادية أحمد' },
+                        { time: '10:30-11:15', subject: 'التاريخ والجغرافيا', teacher: 'أ. أحمد محمد' },
+                        { time: '11:30-12:15', subject: 'الرياضيات', teacher: 'أ. محمد بن علي' },
+                        { time: '12:15-13:00', subject: 'التربية الموسيقية', teacher: 'أ. زينب حسن' }
+                    ],
+                    'الخميس': [
+                        { time: '08:00-08:45', subject: 'اللغة العربية', teacher: 'أ. عبد الله سعيد' },
+                        { time: '08:45-09:30', subject: 'الفيزياء', teacher: 'أ. فاطمة أحمد' },
+                        { time: '09:45-10:30', subject: 'الرياضيات', teacher: 'أ. محمد بن علي' },
+                        { time: '10:30-11:15', subject: 'اللغة الفرنسية', teacher: 'أ. مريم حسن' },
+                        { time: '11:30-12:15', subject: 'التربية الإسلامية', teacher: 'أ. يوسف علي' },
+                        { time: '12:15-13:00', subject: 'التربية البدنية', teacher: 'أ. عمر محمد' }
+                    ]
+                }
+            };
+        }
+
+        // Tab switching functionality
+        function switchTab(tab) {
+            // Hide all dashboards
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('teacherDashboard').classList.add('hidden');
+            document.getElementById('parentDashboard').classList.add('hidden');
+            document.getElementById('reportsDashboard').classList.add('hidden');
+
+            document.getElementById('settingsDashboard').classList.add('hidden');
+            
+            // Update navigation buttons
+            document.querySelectorAll('#bottomNav button').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'text-green-600', 'text-orange-600', 'text-gray-600');
+                btn.classList.add('text-gray-400');
+            });
+            
+            currentTab = tab;
+            
+            if (tab === 'home') {
+                document.getElementById('navHome').classList.remove('text-gray-400');
+                document.getElementById('navHome').classList.add('text-blue-600');
+                
+                if (currentUser.type === 'admin') {
+                    document.getElementById('adminDashboard').classList.remove('hidden');
+                } else if (currentUser.type === 'teacher') {
+                    document.getElementById('teacherDashboard').classList.remove('hidden');
+                } else if (currentUser.type === 'parent') {
+                    document.getElementById('parentDashboard').classList.remove('hidden');
+                }
+            } else if (tab === 'attendance') {
+                document.getElementById('navAttendance').classList.remove('text-gray-400');
+                document.getElementById('navAttendance').classList.add('text-green-600');
+                document.getElementById('teacherDashboard').classList.remove('hidden');
+            } else if (tab === 'reports') {
+                document.getElementById('navReports').classList.remove('text-gray-400');
+                document.getElementById('navReports').classList.add('text-orange-600');
+                document.getElementById('reportsDashboard').classList.remove('hidden');
+                loadBehaviorReports();
+                loadSummonsList();
+            } else if (tab === 'schedule') {
+                document.getElementById('navSchedule').classList.remove('text-gray-400');
+                document.getElementById('navSchedule').classList.add('text-blue-600');
+                document.getElementById('scheduleDashboard').classList.remove('hidden');
+                loadSchedule();
+            } else if (tab === 'settings') {
+                document.getElementById('navSettings').classList.remove('text-gray-400');
+                document.getElementById('navSettings').classList.add('text-gray-600');
+                document.getElementById('settingsDashboard').classList.remove('hidden');
+                loadSettings();
+            }
+        }
+
+        // User type selection
+        function selectUserType(type) {
+            currentUserType = type;
+            document.getElementById('userTypeSelection').classList.add('hidden');
+            document.getElementById('loginForm').classList.remove('hidden');
+            
+            if (type === 'teacher') {
+                document.getElementById('teacherFields').classList.remove('hidden');
+            } else {
+                document.getElementById('teacherFields').classList.add('hidden');
+            }
+            
+            // Show admin login info if admin is selected
+            if (type === 'admin') {
+                document.getElementById('adminLoginInfo').classList.remove('hidden');
+            } else {
+                document.getElementById('adminLoginInfo').classList.add('hidden');
+            }
+        }
+
+        // Back to user selection
+        function backToUserSelection() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('userTypeSelection').classList.remove('hidden');
+            currentUserType = null;
+        }
+
+        // Login function
+        function login(event) {
+            event.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            // Simple authentication (in real app, this would be server-side)
+            let user = null;
+            
+            if (currentUserType === 'admin') {
+                // Fixed admin credentials
+                if (email === 'admin@school.dz' && password === 'admin123') {
+                    user = { name: 'مدير المؤسسة', email: email, type: 'admin' };
+                }
+            } else if (currentUserType === 'teacher') {
+                // Check teacher credentials against registered teachers
+                const teacher = teachers.find(t => t.email === email);
+                if (teacher) {
+                    user = { name: teacher.name, email: email, type: 'teacher' };
+                }
+            } else if (currentUserType === 'parent') {
+                // Check parent credentials against registered parents
+                const parent = parents.find(p => p.email === email);
+                if (parent) {
+                    user = { name: parent.name, email: email, type: 'parent' };
+                }
+            }
+            
+            if (user) {
+                currentUser = user;
+                showDashboard(user.type);
+            } else {
+                showNotification('خطأ في البيانات المدخلة أو الحساب غير مسجل', 'error');
+            }
+        }
+
+        // Google Sign-In function
+        function signInWithGoogle() {
+            // في التطبيق الحقيقي، سيتم استخدام Google OAuth API
+            // هنا سنقوم بمحاكاة تسجيل الدخول بـ Google
+            
+            showNotification('جاري تسجيل الدخول بحساب Google...', 'info');
+            
+            // محاكاة استجابة Google OAuth
+            setTimeout(() => {
+                const mockGoogleUser = {
+                    email: 'user@gmail.com',
+                    name: 'مستخدم Google',
+                    picture: 'https://via.placeholder.com/100',
+                    verified_email: true
+                };
+                
+                // البحث عن المستخدم في قاعدة البيانات المحلية
+                let user = null;
+                
+                // البحث في الأساتذة
+                const teacher = teachers.find(t => t.email === mockGoogleUser.email);
+                if (teacher) {
+                    user = { 
+                        name: teacher.name, 
+                        email: mockGoogleUser.email, 
+                        type: 'teacher',
+                        picture: mockGoogleUser.picture,
+                        googleAuth: true
+                    };
+                }
+                
+                // البحث في أولياء الأمور
+                if (!user) {
+                    const parent = parents.find(p => p.email === mockGoogleUser.email);
+                    if (parent) {
+                        user = { 
+                            name: parent.name, 
+                            email: mockGoogleUser.email, 
+                            type: 'parent',
+                            picture: mockGoogleUser.picture,
+                            googleAuth: true
+                        };
+                    }
+                }
+                
+                // إذا لم يتم العثور على المستخدم، إنشاء حساب جديد كولي أمر
+                if (!user) {
+                    const newParent = {
+                        id: 'P' + Date.now(),
+                        name: mockGoogleUser.name,
+                        email: mockGoogleUser.email,
+                        children: [],
+                        googleAuth: true
+                    };
+                    
+                    parents.push(newParent);
+                    
+                    user = { 
+                        name: mockGoogleUser.name, 
+                        email: mockGoogleUser.email, 
+                        type: 'parent',
+                        picture: mockGoogleUser.picture,
+                        googleAuth: true
+                    };
+                    
+                    showNotification('تم إنشاء حساب جديد بنجاح باستخدام Google', 'success');
+                }
+                
+                currentUser = user;
+                currentUserType = user.type;
+                showDashboard(user.type);
+                
+            }, 2000);
+        }
+
+        // Register function
+        function register(event) {
+            event.preventDefault();
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const subject = document.getElementById('subject').value;
+
+            const newApproval = {
+                id: 'A' + Date.now(),
+                type: currentUserType,
+                name: name,
+                email: email,
+                subject: subject || null
+            };
+
+            pendingApprovals.push(newApproval);
+            showNotification('تم إرسال طلب إنشاء الحساب للمدير للموافقة عليه', 'success');
+            showLoginForm();
+        }
+
+        // Show dashboard
+        function showDashboard(type) {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('registerPage').classList.add('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+            document.getElementById('bottomNav').classList.remove('hidden');
+            document.getElementById('userName').textContent = currentUser.name;
+
+            // Update user avatar if Google user
+            const avatarContainer = document.getElementById('userAvatar');
+            if (currentUser.picture && currentUser.googleAuth) {
+                avatarContainer.innerHTML = `<img src="${currentUser.picture}" alt="صورة المستخدم" class="w-10 h-10 rounded-full object-cover">`;
+            } else {
+                avatarContainer.innerHTML = `
+                    <svg class="w-6 h-6 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                    </svg>
+                `;
+            }
+
+            if (type === 'admin') {
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                loadAdminDashboard();
+            } else if (type === 'teacher') {
+                document.getElementById('teacherDashboard').classList.remove('hidden');
+                loadTeacherDashboard();
+            } else if (type === 'parent') {
+                document.getElementById('parentDashboard').classList.remove('hidden');
+                loadParentDashboard();
+            }
+        }
+
+        // Load admin dashboard
+        function loadAdminDashboard() {
+            document.getElementById('totalStudents').textContent = students.length;
+            document.getElementById('totalTeachers').textContent = teachers.length;
+            document.getElementById('totalParents').textContent = parents.length;
+            document.getElementById('pendingApprovals').textContent = pendingApprovals.length;
+
+            loadStudentsList();
+            loadApprovalsList();
+            loadAttendanceReportsList();
+            loadEntryPermitsList();
+        }
+
+        // Load attendance reports list
+        function loadAttendanceReportsList() {
+            const container = document.getElementById('attendanceReportsList');
+            container.innerHTML = '';
+
+            if (attendanceReports.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد تقارير حضور</p>';
+                return;
+            }
+
+            attendanceReports.forEach(report => {
+                const present = report.students.filter(s => s.status === 'present').length;
+                const absent = report.students.filter(s => s.status === 'absent').length;
+                const late = report.students.filter(s => s.status === 'late').length;
+                
+                const reportCard = document.createElement('div');
+                reportCard.className = 'p-4 border border-gray-200 rounded-lg card-hover';
+                
+                const statusColor = report.status === 'approved' ? 'green' : 'yellow';
+                
+                reportCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h4 class="font-medium text-gray-800">تقرير حضور - ${report.class}</h4>
+                            <p class="text-sm text-gray-600">الأستاذ: ${report.teacher}</p>
+                            <p class="text-sm text-gray-500">التاريخ: ${report.date} - ${report.time}</p>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs bg-${statusColor}-100 text-${statusColor}-800">
+                            ${report.status === 'approved' ? 'مُوافق عليه' : 'في الانتظار'}
+                        </span>
+                    </div>
+                    <div class="text-sm text-gray-600 mb-3">
+                        حاضر: <span class="text-green-600 font-medium">${present}</span> | 
+                        غائب: <span class="text-red-600 font-medium">${absent}</span> | 
+                        متأخر: <span class="text-orange-600 font-medium">${late}</span> | 
+                        المجموع: <span class="font-medium">${report.students.length}</span>
+                    </div>
+                    <button onclick="viewAttendanceReportDetails('${report.id}')" class="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-4 py-2 rounded-lg text-sm transition-all duration-300 transform hover:scale-105">
+                        عرض التفاصيل
+                    </button>
+                `;
+                container.appendChild(reportCard);
+            });
+        }
+
+        // View attendance report details
+        function viewAttendanceReport(approvalId) {
+            const approval = pendingApprovals.find(a => a.id === approvalId);
+            if (!approval || approval.type !== 'attendance_report') return;
+            
+            viewAttendanceReportDetails(approval.report.id);
+        }
+
+        function viewAttendanceReportDetails(reportId) {
+            const report = attendanceReports.find(r => r.id === reportId);
+            if (!report) return;
+            
+            let detailsHtml = `
+                <div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onclick="this.remove()">
+                    <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-2xl w-full mx-4 border border-white/20" onclick="event.stopPropagation()">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">تفاصيل تقرير الحضور</h3>
+                        <div class="mb-6">
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div><strong>القسم:</strong> ${report.class}</div>
+                                <div><strong>الأستاذ:</strong> ${report.teacher}</div>
+                                <div><strong>التاريخ:</strong> ${report.date}</div>
+                                <div><strong>الوقت:</strong> ${report.time}</div>
+                            </div>
+                        </div>
+                        <div class="max-h-96 overflow-y-auto">
+                            <table class="w-full border-collapse border border-gray-300">
+                                <thead>
+                                    <tr class="bg-gray-100">
+                                        <th class="border border-gray-300 p-2 text-right">الاسم</th>
+                                        <th class="border border-gray-300 p-2 text-right">رقم التلميذ</th>
+                                        <th class="border border-gray-300 p-2 text-right">الحالة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+            `;
+            
+            report.students.forEach(student => {
+                const statusText = student.status === 'present' ? 'حاضر' : 
+                                 student.status === 'absent' ? 'غائب' : 'متأخر';
+                const statusColor = student.status === 'present' ? 'text-green-600' : 
+                                  student.status === 'absent' ? 'text-red-600' : 'text-orange-600';
+                
+                detailsHtml += `
+                    <tr>
+                        <td class="border border-gray-300 p-2">${student.name}</td>
+                        <td class="border border-gray-300 p-2">${student.id}</td>
+                        <td class="border border-gray-300 p-2 ${statusColor} font-medium">${statusText}</td>
+                    </tr>
+                `;
+            });
+            
+            detailsHtml += `
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-6 text-center">
+                            <button onclick="this.closest('.fixed').remove()" class="bg-gradient-to-r from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700 text-white px-6 py-2 rounded-lg transition-all duration-300 transform hover:scale-105">
+                                إغلاق
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', detailsHtml);
+        }
+
+        // Load students list
+        function loadStudentsList() {
+            const container = document.getElementById('studentsList');
+            container.innerHTML = '';
+
+            if (students.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا يوجد تلاميذ مسجلين حالياً</p>';
+                return;
+            }
+
+            students.forEach(student => {
+                const studentCard = document.createElement('div');
+                studentCard.className = 'flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 card-hover';
+                studentCard.innerHTML = `
+                    <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center ml-3 shadow-lg">
+                        <span class="text-white font-bold text-lg">${student.name.charAt(0)}</span>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-gray-800">${student.name}</h4>
+                        <p class="text-sm text-gray-600">${student.class} - ${student.id}</p>
+                    </div>
+                `;
+                container.appendChild(studentCard);
+            });
+        }
+
+        // Load approvals list
+        function loadApprovalsList() {
+            const container = document.getElementById('approvalsList');
+            container.innerHTML = '';
+
+            if (pendingApprovals.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد طلبات موافقة</p>';
+                return;
+            }
+
+            pendingApprovals.forEach(approval => {
+                const approvalCard = document.createElement('div');
+                approvalCard.className = 'p-4 border border-gray-200 rounded-lg card-hover';
+                
+                if (approval.type === 'attendance_report') {
+                    const report = approval.report;
+                    const present = report.students.filter(s => s.status === 'present').length;
+                    const absent = report.students.filter(s => s.status === 'absent').length;
+                    const late = report.students.filter(s => s.status === 'late').length;
+                    
+                    approvalCard.innerHTML = `
+                        <div class="mb-3">
+                            <h4 class="font-medium text-gray-800">تقرير حضور وغياب</h4>
+                            <p class="text-sm text-gray-600">القسم: ${report.class}</p>
+                            <p class="text-sm text-gray-500">الأستاذ: ${report.teacher}</p>
+                            <p class="text-sm text-gray-500">التاريخ: ${report.date} - ${report.time}</p>
+                            <div class="text-xs text-gray-600 mt-2">
+                                حاضر: <span class="text-green-600">${present}</span> | 
+                                غائب: <span class="text-red-600">${absent}</span> | 
+                                متأخر: <span class="text-orange-600">${late}</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2 space-x-reverse">
+                            <button onclick="viewAttendanceReport('${approval.id}')" class="flex-1 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                عرض التفاصيل
+                            </button>
+                            <button onclick="approveUser('${approval.id}')" class="flex-1 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                موافقة
+                            </button>
+                        </div>
+                    `;
+                } else if (approval.type === 'behavior_report') {
+                    approvalCard.innerHTML = `
+                        <div class="mb-3">
+                            <h4 class="font-medium text-gray-800">تقرير سلوكي</h4>
+                            <p class="text-sm text-gray-600">${approval.report.studentName}</p>
+                            <p class="text-sm text-gray-500">${approval.report.teacherName}</p>
+                        </div>
+                        <div class="flex space-x-2 space-x-reverse">
+                            <button onclick="approveUser('${approval.id}')" class="flex-1 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                موافقة
+                            </button>
+                            <button onclick="rejectUser('${approval.id}')" class="flex-1 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                رفض
+                            </button>
+                        </div>
+                    `;
+                } else if (approval.type === 'summons') {
+                    approvalCard.innerHTML = `
+                        <div class="mb-3">
+                            <h4 class="font-medium text-gray-800">طلب استدعاء</h4>
+                            <p class="text-sm text-gray-600">${approval.summons.studentName}</p>
+                            <p class="text-sm text-gray-500">${approval.summons.teacherName}</p>
+                        </div>
+                        <div class="flex space-x-2 space-x-reverse">
+                            <button onclick="approveUser('${approval.id}')" class="flex-1 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                موافقة
+                            </button>
+                            <button onclick="rejectUser('${approval.id}')" class="flex-1 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                رفض
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    approvalCard.innerHTML = `
+                        <div class="mb-3">
+                            <h4 class="font-medium text-gray-800">${approval.name}</h4>
+                            <p class="text-sm text-gray-600">${approval.type === 'teacher' ? 'أستاذ' : 'ولي أمر'}</p>
+                            <p class="text-sm text-gray-500">${approval.email}</p>
+                            ${approval.subject ? `<p class="text-sm text-gray-500">${approval.subject}</p>` : ''}
+                        </div>
+                        <div class="flex space-x-2 space-x-reverse">
+                            <button onclick="approveUser('${approval.id}')" class="flex-1 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                موافقة
+                            </button>
+                            <button onclick="rejectUser('${approval.id}')" class="flex-1 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                                رفض
+                            </button>
+                        </div>
+                    `;
+                }
+                container.appendChild(approvalCard);
+            });
+        }
+
+        // Load teacher dashboard
+        function loadTeacherDashboard() {
+            loadTeacherNotifications();
+        }
+
+        // Load class students for attendance
+        function loadClassStudents() {
+            const selectedClass = document.getElementById('classSelect').value;
+            const container = document.getElementById('attendanceList');
+            const actionsContainer = document.getElementById('attendanceActions');
+            container.innerHTML = '';
+
+            if (!selectedClass) {
+                actionsContainer.classList.add('hidden');
+                return;
+            }
+
+            const classStudents = students.filter(student => student.class === selectedClass);
+
+            if (classStudents.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا يوجد تلاميذ في هذا القسم</p>';
+                actionsContainer.classList.add('hidden');
+                return;
+            }
+
+            // Initialize attendance session if not exists
+            if (!currentAttendanceSession || currentAttendanceSession.class !== selectedClass) {
+                currentAttendanceSession = {
+                    id: 'ATT' + Date.now(),
+                    class: selectedClass,
+                    date: new Date().toISOString().split('T')[0],
+                    time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' }),
+                    teacher: currentUser.name,
+                    students: classStudents.map(student => ({
+                        id: student.id,
+                        name: student.name,
+                        status: 'present' // Default to present
+                    }))
+                };
+            }
+
+            classStudents.forEach(student => {
+                const sessionStudent = currentAttendanceSession.students.find(s => s.id === student.id);
+                const status = sessionStudent ? sessionStudent.status : 'present';
+                
+                const attendanceItem = document.createElement('div');
+                attendanceItem.className = 'flex items-center justify-between p-4 border border-gray-200 rounded-lg card-hover';
+                attendanceItem.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center ml-3 shadow-lg">
+                            <span class="text-white font-bold text-lg">${student.name.charAt(0)}</span>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-gray-800">${student.name}</h4>
+                            <p class="text-sm text-gray-600">${student.id}</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2 space-x-reverse">
+                        <button onclick="markAttendance('${student.id}', 'present')" class="px-3 py-2 rounded-lg text-xs transition-all duration-300 transform hover:scale-105 ${status === 'present' ? 'bg-gradient-to-r from-green-500 to-teal-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gradient-to-r hover:from-green-500 hover:to-teal-500 hover:text-white'}">
+                            حاضر
+                        </button>
+                        <button onclick="markAttendance('${student.id}', 'absent')" class="px-3 py-2 rounded-lg text-xs transition-all duration-300 transform hover:scale-105 ${status === 'absent' ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gradient-to-r hover:from-red-500 hover:to-pink-500 hover:text-white'}">
+                            غائب
+                        </button>
+                        <button onclick="markAttendance('${student.id}', 'late')" class="px-3 py-2 rounded-lg text-xs transition-all duration-300 transform hover:scale-105 ${status === 'late' ? 'bg-gradient-to-r from-orange-500 to-yellow-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gradient-to-r hover:from-orange-500 hover:to-yellow-500 hover:text-white'}">
+                            متأخر
+                        </button>
+                        <button onclick="sendSummons('${student.id}')" class="bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white px-3 py-2 rounded-lg text-xs transition-all duration-300 transform hover:scale-105">
+                            استدعاء
+                        </button>
+                    </div>
+                `;
+                container.appendChild(attendanceItem);
+            });
+
+            actionsContainer.classList.remove('hidden');
+            updateAttendanceSummary();
+        }
+
+        // Load parent dashboard
+        function loadParentDashboard() {
+            loadChildrenCards();
+            loadParentNotifications();
+        }
+
+        // Load children cards
+        function loadChildrenCards() {
+            const container = document.getElementById('childrenCards');
+            container.innerHTML = '';
+
+            const parent = parents.find(p => p.email === currentUser.email);
+            if (!parent || parent.children.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد بيانات أطفال مسجلة</p>';
+                return;
+            }
+
+            parent.children.forEach(studentId => {
+                const student = students.find(s => s.id === studentId);
+                if (!student) return;
+
+                const childCard = document.createElement('div');
+                childCard.className = 'p-6 border border-gray-200 rounded-lg hover:shadow-lg transition-all duration-300 cursor-pointer card-hover';
+                childCard.onclick = () => showStudentCard(student.id);
+                childCard.innerHTML = `
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                            </svg>
+                        </div>
+                        <h4 class="font-bold text-gray-800 mb-2">${student.name}</h4>
+                        <p class="text-gray-600 mb-2">${student.class}</p>
+                        <p class="text-sm text-gray-500">${student.id}</p>
+                        <div class="mt-4">
+                            <span class="px-3 py-1 rounded-full text-sm ${student.present ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${student.present ? 'حاضر اليوم' : 'غائب اليوم'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(childCard);
+            });
+        }
+
+        // Behavior report functions
+        function showBehaviorReportForm() {
+            // Populate student select
+            const select = document.getElementById('reportStudentSelect');
+            select.innerHTML = '<option value="">اختر التلميذ</option>';
+            students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.id;
+                option.textContent = `${student.name} - ${student.class}`;
+                select.appendChild(option);
+            });
+            
+            document.getElementById('behaviorReportModal').classList.remove('hidden');
+        }
+        
+        function closeBehaviorReportForm() {
+            document.getElementById('behaviorReportModal').classList.add('hidden');
+        }
+        
+        function submitBehaviorReport(event) {
+            event.preventDefault();
+            const studentId = document.getElementById('reportStudentSelect').value;
+            const type = document.getElementById('behaviorType').value;
+            const description = document.getElementById('behaviorDescription').value;
+            const severity = document.getElementById('behaviorSeverity').value;
+            
+            const student = students.find(s => s.id === studentId);
+            
+            const report = {
+                id: 'BR' + Date.now(),
+                studentId: studentId,
+                studentName: student.name,
+                studentClass: student.class,
+                type: type,
+                description: description,
+                severity: severity,
+                teacherName: currentUser.name,
+                timestamp: new Date(),
+                status: 'pending'
+            };
+            
+            behaviorReports.push(report);
+            
+            // Add to pending approvals for admin
+            pendingApprovals.push({
+                id: 'A' + Date.now(),
+                type: 'behavior_report',
+                report: report
+            });
+            
+            closeBehaviorReportForm();
+            showNotification('تم إرسال التقرير السلوكي للمدير للمراجعة', 'success');
+            
+            // Reset form
+            document.getElementById('reportStudentSelect').value = '';
+            document.getElementById('behaviorType').value = '';
+            document.getElementById('behaviorDescription').value = '';
+            document.getElementById('behaviorSeverity').value = '';
+        }
+        
+        function loadBehaviorReports() {
+            const container = document.getElementById('behaviorReportsList');
+            container.innerHTML = '';
+            
+            if (behaviorReports.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد تقارير سلوكية</p>';
+                return;
+            }
+            
+            behaviorReports.forEach(report => {
+                const reportCard = document.createElement('div');
+                reportCard.className = 'p-4 border border-gray-200 rounded-lg card-hover';
+                
+                const severityColor = report.severity === 'high' ? 'red' : 
+                                    report.severity === 'medium' ? 'yellow' : 'green';
+                
+                reportCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h4 class="font-medium text-gray-800">${report.studentName}</h4>
+                            <p class="text-sm text-gray-600">${report.studentClass}</p>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs bg-${severityColor}-100 text-${severityColor}-800">
+                            ${report.severity === 'high' ? 'خطير' : report.severity === 'medium' ? 'متوسط' : 'بسيط'}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-700 mb-2"><strong>النوع:</strong> ${getTypeText(report.type)}</p>
+                    <p class="text-sm text-gray-700 mb-2"><strong>الوصف:</strong> ${report.description}</p>
+                    <p class="text-xs text-gray-500">بواسطة: ${report.teacherName} - ${report.timestamp.toLocaleString('ar-DZ')}</p>
+                `;
+                container.appendChild(reportCard);
+            });
+        }
+        
+        function getTypeText(type) {
+            const types = {
+                'disruption': 'إزعاج في القسم',
+                'absence': 'غياب متكرر',
+                'homework': 'عدم أداء الواجبات',
+                'disrespect': 'عدم احترام الأستاذ',
+                'fighting': 'شجار مع الزملاء',
+                'other': 'أخرى'
+            };
+            return types[type] || type;
+        }
+
+        // Summons functions
+        function sendSummons(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+            
+            document.getElementById('summonsModal').classList.remove('hidden');
+            document.getElementById('summonsModal').dataset.studentId = studentId;
+        }
+        
+        function closeSummonsForm() {
+            document.getElementById('summonsModal').classList.add('hidden');
+        }
+        
+        function sendSummonsRequest(event) {
+            event.preventDefault();
+            const studentId = document.getElementById('summonsModal').dataset.studentId;
+            const reason = document.getElementById('summonsReason').value;
+            const description = document.getElementById('summonsDescription').value;
+            const date = document.getElementById('summonsDate').value;
+            
+            const student = students.find(s => s.id === studentId);
+            
+            const summons = {
+                id: 'S' + Date.now(),
+                studentId: studentId,
+                studentName: student.name,
+                studentClass: student.class,
+                reason: reason,
+                description: description,
+                date: date,
+                teacherName: currentUser.name,
+                timestamp: new Date(),
+                status: 'pending'
+            };
+            
+            summonsRequests.push(summons);
+            
+            // Add to pending approvals for admin
+            pendingApprovals.push({
+                id: 'A' + Date.now(),
+                type: 'summons',
+                summons: summons
+            });
+            
+            closeSummonsForm();
+            showNotification('تم إرسال طلب الاستدعاء للمدير للموافقة', 'success');
+            
+            // Reset form
+            document.getElementById('summonsReason').value = '';
+            document.getElementById('summonsDescription').value = '';
+            document.getElementById('summonsDate').value = '';
+        }
+        
+        function showCreateSummonsForm() {
+            // Populate student select
+            const select = document.getElementById('createSummonsStudent');
+            select.innerHTML = '<option value="">اختر التلميذ</option>';
+            students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.id;
+                option.textContent = `${student.name} - ${student.class}`;
+                select.appendChild(option);
+            });
+            
+            document.getElementById('createSummonsModal').classList.remove('hidden');
+        }
+        
+        function closeCreateSummonsForm() {
+            document.getElementById('createSummonsModal').classList.add('hidden');
+        }
+        
+        function createNewSummons(event) {
+            event.preventDefault();
+            const studentId = document.getElementById('createSummonsStudent').value;
+            const reason = document.getElementById('createSummonsReason').value;
+            const description = document.getElementById('createSummonsDescription').value;
+            const date = document.getElementById('createSummonsDate').value;
+            const time = document.getElementById('createSummonsTime').value;
+            
+            const student = students.find(s => s.id === studentId);
+            
+            const summons = {
+                id: 'S' + Date.now(),
+                studentId: studentId,
+                studentName: student.name,
+                studentClass: student.class,
+                reason: reason,
+                description: description,
+                date: date,
+                time: time,
+                createdBy: currentUser.name,
+                timestamp: new Date(),
+                status: 'approved'
+            };
+            
+            summonsRequests.push(summons);
+            
+            // Notify parent
+            const parent = parents.find(p => p.children.includes(studentId));
+            if (parent) {
+                notifications.push({
+                    id: 'N' + Date.now(),
+                    type: 'summons',
+                    title: 'استدعاء جديد',
+                    message: `تم استدعاؤكم لحضور اجتماع بخصوص ${student.name}`,
+                    timestamp: new Date(),
+                    read: false,
+                    userId: parent.email
+                });
+            }
+            
+            closeCreateSummonsForm();
+            showNotification('تم إنشاء الاستدعاء بنجاح', 'success');
+            loadSummonsList();
+            
+            // Reset form
+            document.getElementById('createSummonsStudent').value = '';
+            document.getElementById('createSummonsReason').value = '';
+            document.getElementById('createSummonsDescription').value = '';
+            document.getElementById('createSummonsDate').value = '';
+            document.getElementById('createSummonsTime').value = '';
+        }
+        
+        function loadSummonsList() {
+            const container = document.getElementById('summonsList');
+            container.innerHTML = '';
+            
+            if (summonsRequests.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد استدعاءات</p>';
+                return;
+            }
+            
+            summonsRequests.forEach(summons => {
+                const summonsCard = document.createElement('div');
+                summonsCard.className = 'p-4 border border-gray-200 rounded-lg card-hover';
+                
+                const statusColor = summons.status === 'approved' ? 'green' : 
+                                  summons.status === 'pending' ? 'yellow' : 'red';
+                
+                summonsCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h4 class="font-medium text-gray-800">${summons.studentName}</h4>
+                            <p class="text-sm text-gray-600">${summons.studentClass}</p>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs bg-${statusColor}-100 text-${statusColor}-800">
+                            ${summons.status === 'approved' ? 'مُوافق عليه' : summons.status === 'pending' ? 'في الانتظار' : 'مرفوض'}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-700 mb-2"><strong>السبب:</strong> ${getSummonsReasonText(summons.reason)}</p>
+                    <p class="text-sm text-gray-700 mb-2"><strong>التفاصيل:</strong> ${summons.description}</p>
+                    <p class="text-sm text-gray-700 mb-2"><strong>التاريخ:</strong> ${summons.date} ${summons.time || ''}</p>
+                    <p class="text-xs text-gray-500">بواسطة: ${summons.createdBy || summons.teacherName} - ${summons.timestamp.toLocaleString('ar-DZ')}</p>
+                `;
+                container.appendChild(summonsCard);
+            });
+        }
+        
+        function getSummonsReasonText(reason) {
+            const reasons = {
+                'behavior': 'مشكل سلوكي',
+                'academic': 'مشكل أكاديمي',
+                'absence': 'غياب متكرر',
+                'meeting': 'اجتماع عام',
+                'discipline': 'مشكل انضباطي',
+                'performance': 'ضعف في الأداء',
+                'other': 'أخرى'
+            };
+            return reasons[reason] || reason;
+        }
+
+        // Mark attendance
+        function markAttendance(studentId, status) {
+            if (!currentAttendanceSession) return;
+            
+            const sessionStudent = currentAttendanceSession.students.find(s => s.id === studentId);
+            if (sessionStudent) {
+                sessionStudent.status = status;
+                
+                // Notify parent if absent or late
+                if (status === 'absent' || status === 'late') {
+                    const student = students.find(s => s.id === studentId);
+                    const parent = parents.find(p => p.children.includes(studentId));
+                    if (parent && student) {
+                        notifications.push({
+                            id: 'N' + Date.now(),
+                            type: status === 'absent' ? 'absence' : 'late',
+                            title: status === 'absent' ? 'إشعار غياب' : 'إشعار تأخر',
+                            message: `${student.name} ${status === 'absent' ? 'غائب' : 'متأخر'} اليوم`,
+                            timestamp: new Date(),
+                            read: false,
+                            userId: parent.email
+                        });
+                    }
+                }
+                
+                loadClassStudents();
+                const statusText = status === 'present' ? 'حضور' : status === 'absent' ? 'غياب' : 'تأخر';
+                showNotification(`تم تسجيل ${statusText} ${sessionStudent.name}`, 'success');
+            }
+        }
+
+        // Update attendance summary
+        function updateAttendanceSummary() {
+            if (!currentAttendanceSession) return;
+            
+            const present = currentAttendanceSession.students.filter(s => s.status === 'present').length;
+            const absent = currentAttendanceSession.students.filter(s => s.status === 'absent').length;
+            const late = currentAttendanceSession.students.filter(s => s.status === 'late').length;
+            const total = currentAttendanceSession.students.length;
+            
+            document.getElementById('attendanceSummary').innerHTML = `
+                <strong>ملخص الحضور:</strong> 
+                حاضر: <span class="text-green-600 font-medium">${present}</span> | 
+                غائب: <span class="text-red-600 font-medium">${absent}</span> | 
+                متأخر: <span class="text-orange-600 font-medium">${late}</span> | 
+                المجموع: <span class="font-medium">${total}</span>
+            `;
+        }
+
+        // Send attendance report to administration
+        function sendAttendanceReport() {
+            if (!currentAttendanceSession) {
+                showNotification('لا يوجد جلسة حضور نشطة', 'error');
+                return;
+            }
+            
+            const report = {
+                ...currentAttendanceSession,
+                submittedAt: new Date(),
+                status: 'pending'
+            };
+            
+            attendanceReports.push(report);
+            
+            // Add to pending approvals for admin
+            pendingApprovals.push({
+                id: 'A' + Date.now(),
+                type: 'attendance_report',
+                report: report
+            });
+            
+            showNotification('تم إرسال تقرير الحضور للإدارة بنجاح', 'success');
+            
+            // Reset current session
+            currentAttendanceSession = null;
+            document.getElementById('attendanceActions').classList.add('hidden');
+            document.getElementById('attendanceList').innerHTML = '';
+            document.getElementById('classSelect').value = '';
+        }
+
+        // Reset attendance
+        function resetAttendance() {
+            if (!currentAttendanceSession) return;
+            
+            // Reset all students to present
+            currentAttendanceSession.students.forEach(student => {
+                student.status = 'present';
+            });
+            
+            loadClassStudents();
+            showNotification('تم إعادة تعيين الحضور', 'info');
+        }
+
+        // Show student card
+        function showStudentCard(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            document.getElementById('studentName').textContent = student.name;
+            document.getElementById('studentClass').textContent = student.class;
+            document.getElementById('studentId').textContent = student.id;
+
+            // Generate QR Code
+            const qrCanvas = document.getElementById('qrCode');
+            QRCode.toCanvas(qrCanvas, student.id, { width: 150 }, function (error) {
+                if (error) console.error(error);
+            });
+
+            // Generate Barcode
+            const barcodeSvg = document.getElementById('barcode');
+            JsBarcode(barcodeSvg, student.id, {
+                format: "CODE128",
+                width: 2,
+                height: 50,
+                displayValue: true
+            });
+
+            document.getElementById('studentCardModal').classList.remove('hidden');
+        }
+
+        function closeStudentCard() {
+            document.getElementById('studentCardModal').classList.add('hidden');
+        }
+
+        // Add student functions
+        function showAddStudentForm() {
+            document.getElementById('addStudentModal').classList.remove('hidden');
+        }
+
+        function closeAddStudentForm() {
+            document.getElementById('addStudentModal').classList.add('hidden');
+        }
+
+        function addStudent(event) {
+            event.preventDefault();
+            const name = document.getElementById('newStudentName').value;
+            const studentClass = document.getElementById('newStudentClass').value;
+            const registrationNumber = document.getElementById('registrationNumber').value;
+            const parentEmail = document.getElementById('parentEmail').value;
+
+            const newStudent = {
+                id: registrationNumber,
+                name: name,
+                class: studentClass,
+                present: true,
+                parentEmail: parentEmail
+            };
+
+            students.push(newStudent);
+
+            // Add parent if not exists
+            let parent = parents.find(p => p.email === parentEmail);
+            if (!parent) {
+                parent = {
+                    id: 'PAR' + Date.now(),
+                    name: 'ولي أمر ' + name,
+                    email: parentEmail,
+                    children: []
+                };
+                parents.push(parent);
+            }
+            parent.children.push(newStudent.id);
+
+            closeAddStudentForm();
+            loadStudentsList();
+            loadAdminDashboard();
+            showNotification('تم إضافة التلميذ بنجاح', 'success');
+
+            // Reset form
+            document.getElementById('newStudentName').value = '';
+            document.getElementById('newStudentClass').value = '';
+            document.getElementById('registrationNumber').value = '';
+            document.getElementById('parentEmail').value = '';
+        }
+
+        // Approve/Reject users
+        function approveUser(approvalId) {
+            const approval = pendingApprovals.find(a => a.id === approvalId);
+            if (!approval) return;
+
+            if (approval.type === 'attendance_report') {
+                approval.report.status = 'approved';
+                showNotification('تم الموافقة على تقرير الحضور', 'success');
+            } else if (approval.type === 'behavior_report') {
+                approval.report.status = 'approved';
+                showNotification('تم الموافقة على التقرير السلوكي', 'success');
+            } else if (approval.type === 'summons') {
+                approval.summons.status = 'approved';
+                
+                // Notify parent
+                const parent = parents.find(p => p.children.includes(approval.summons.studentId));
+                if (parent) {
+                    notifications.push({
+                        id: 'N' + Date.now(),
+                        type: 'summons',
+                        title: 'استدعاء جديد',
+                        message: `تم استدعاؤكم لحضور اجتماع بخصوص ${approval.summons.studentName}`,
+                        timestamp: new Date(),
+                        read: false,
+                        userId: parent.email
+                    });
+                }
+                
+                showNotification('تم الموافقة على الاستدعاء وإرسال إشعار لولي الأمر', 'success');
+            } else {
+                if (approval.type === 'teacher') {
+                    teachers.push({
+                        id: 'T' + Date.now(),
+                        name: approval.name,
+                        email: approval.email,
+                        subject: approval.subject
+                    });
+                } else if (approval.type === 'parent') {
+                    parents.push({
+                        id: 'P' + Date.now(),
+                        name: approval.name,
+                        email: approval.email,
+                        children: []
+                    });
+                }
+                showNotification('تم الموافقة على الحساب', 'success');
+            }
+
+            pendingApprovals = pendingApprovals.filter(a => a.id !== approvalId);
+            loadApprovalsList();
+            loadAdminDashboard();
+            loadAttendanceReportsList();
+        }
+
+        function rejectUser(approvalId) {
+            const approval = pendingApprovals.find(a => a.id === approvalId);
+            if (!approval) return;
+
+            if (approval.type === 'behavior_report') {
+                approval.report.status = 'rejected';
+                showNotification('تم رفض التقرير السلوكي', 'info');
+            } else if (approval.type === 'summons') {
+                approval.summons.status = 'rejected';
+                showNotification('تم رفض الاستدعاء', 'info');
+            } else {
+                showNotification('تم رفض طلب إنشاء الحساب', 'info');
+            }
+
+            pendingApprovals = pendingApprovals.filter(a => a.id !== approvalId);
+            loadApprovalsList();
+            loadAdminDashboard();
+        }
+
+        // Load notifications
+        function loadTeacherNotifications() {
+            const container = document.getElementById('teacherNotifications');
+            container.innerHTML = '';
+
+            const teacherNotifications = notifications.filter(n => n.userId === currentUser.email);
+
+            if (teacherNotifications.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد إشعارات</p>';
+                return;
+            }
+
+            teacherNotifications.forEach(notification => {
+                const notificationCard = document.createElement('div');
+                notificationCard.className = `p-4 border border-gray-200 rounded-lg ${notification.read ? 'bg-gray-50' : 'bg-blue-50'} card-hover`;
+                notificationCard.innerHTML = `
+                    <h4 class="font-medium text-gray-800 mb-2">${notification.title}</h4>
+                    <p class="text-sm text-gray-600 mb-2">${notification.message}</p>
+                    <p class="text-xs text-gray-500">${notification.timestamp.toLocaleString('ar-DZ')}</p>
+                `;
+                container.appendChild(notificationCard);
+            });
+        }
+
+        function loadParentNotifications() {
+            const container = document.getElementById('parentNotifications');
+            container.innerHTML = '';
+
+            const parentNotifications = notifications.filter(n => n.userId === currentUser.email);
+
+            if (parentNotifications.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد إشعارات</p>';
+                return;
+            }
+
+            parentNotifications.forEach(notification => {
+                const notificationCard = document.createElement('div');
+                notificationCard.className = `p-4 border border-gray-200 rounded-lg ${notification.read ? 'bg-gray-50' : 'bg-blue-50'} card-hover`;
+                notificationCard.innerHTML = `
+                    <h4 class="font-medium text-gray-800 mb-2">${notification.title}</h4>
+                    <p class="text-sm text-gray-600 mb-2">${notification.message}</p>
+                    <p class="text-xs text-gray-500">${notification.timestamp.toLocaleString('ar-DZ')}</p>
+                `;
+                container.appendChild(notificationCard);
+            });
+        }
+
+
+
+        // Load settings
+        function loadSettings() {
+            document.getElementById('settingsUserName').textContent = currentUser.name;
+            document.getElementById('settingsUserEmail').textContent = currentUser.email;
+            document.getElementById('settingsUserType').textContent = 
+                currentUser.type === 'admin' ? 'مدير المؤسسة' :
+                currentUser.type === 'teacher' ? 'أستاذ' : 'ولي أمر';
+        }
+
+        // Export to Excel
+        function exportClassToExcel() {
+            const selectedClass = document.getElementById('exportClassSelect').value;
+            if (!selectedClass) {
+                showNotification('يرجى اختيار القسم أولاً', 'error');
+                return;
+            }
+
+            const classStudents = students.filter(student => student.class === selectedClass);
+            
+            if (classStudents.length === 0) {
+                showNotification('لا يوجد تلاميذ في هذا القسم', 'error');
+                return;
+            }
+
+            // Create CSV content
+            let csvContent = 'الرقم,الاسم,القسم,رقم التلميذ,الحالة\n';
+            classStudents.forEach((student, index) => {
+                csvContent += `${index + 1},${student.name},${student.class},${student.id},${student.present ? 'حاضر' : 'غائب'}\n`;
+            });
+
+            // Create and download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `قائمة_${selectedClass}_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification('تم تصدير قائمة القسم بنجاح', 'success');
+        }
+
+        // Show/Hide forms
+        function showRegisterForm() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('registerPage').classList.remove('hidden');
+        }
+
+        function showLoginForm() {
+            document.getElementById('registerPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+        }
+
+        // Logout
+        function logout() {
+            currentUser = null;
+            currentUserType = null;
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            document.getElementById('teacherDashboard').classList.add('hidden');
+            document.getElementById('parentDashboard').classList.add('hidden');
+            document.getElementById('reportsDashboard').classList.add('hidden');
+
+            document.getElementById('settingsDashboard').classList.add('hidden');
+            document.getElementById('userInfo').classList.add('hidden');
+            document.getElementById('bottomNav').classList.add('hidden');
+            document.getElementById('userTypeSelection').classList.remove('hidden');
+            document.getElementById('loginForm').classList.add('hidden');
+            showNotification('تم تسجيل الخروج بنجاح', 'success');
+        }
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification p-4 rounded-lg shadow-lg text-white mb-2 ${
+                type === 'success' ? 'bg-green-500' :
+                type === 'error' ? 'bg-red-500' :
+                type === 'warning' ? 'bg-yellow-500' : 'bg-blue-500'
+            }`;
+            notification.textContent = message;
+
+            document.getElementById('notifications').appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+
+        // Entry Permit Functions
+        function showCreateEntryPermitForm() {
+            // Populate student select
+            const select = document.getElementById('permitStudent');
+            select.innerHTML = '<option value="">اختر التلميذ</option>';
+            students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.id;
+                option.textContent = `${student.name} - ${student.class}`;
+                select.appendChild(option);
+            });
+            
+            // Set default date to today
+            document.getElementById('permitDate').value = new Date().toISOString().split('T')[0];
+            
+            document.getElementById('entryPermitModal').classList.remove('hidden');
+        }
+
+        function closeEntryPermitForm() {
+            document.getElementById('entryPermitModal').classList.add('hidden');
+        }
+
+        function createEntryPermit(event) {
+            event.preventDefault();
+            const studentId = document.getElementById('permitStudent').value;
+            const reason = document.getElementById('permitReason').value;
+            const description = document.getElementById('permitDescription').value;
+            const date = document.getElementById('permitDate').value;
+            const timeFrom = document.getElementById('permitTimeFrom').value;
+            const timeTo = document.getElementById('permitTimeTo').value;
+            
+            const student = students.find(s => s.id === studentId);
+            
+            const permit = {
+                id: 'EP' + Date.now(),
+                studentId: studentId,
+                studentName: student.name,
+                studentClass: student.class,
+                reason: reason,
+                description: description,
+                date: date,
+                timeFrom: timeFrom,
+                timeTo: timeTo,
+                createdBy: currentUser.name,
+                issueDate: new Date().toISOString().split('T')[0],
+                timestamp: new Date(),
+                status: 'active'
+            };
+            
+            entryPermits.push(permit);
+            
+            closeEntryPermitForm();
+            showNotification('تم إنشاء بطاقة السماح بنجاح', 'success');
+            loadEntryPermitsList();
+            
+            // Reset form
+            document.getElementById('permitStudent').value = '';
+            document.getElementById('permitReason').value = '';
+            document.getElementById('permitDescription').value = '';
+            document.getElementById('permitDate').value = '';
+            document.getElementById('permitTimeFrom').value = '';
+            document.getElementById('permitTimeTo').value = '';
+        }
+
+        function loadEntryPermitsList() {
+            const container = document.getElementById('entryPermitsList');
+            container.innerHTML = '';
+            
+            if (entryPermits.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">لا توجد بطاقات سماح</p>';
+                return;
+            }
+            
+            entryPermits.forEach(permit => {
+                const permitCard = document.createElement('div');
+                permitCard.className = 'p-4 border border-gray-200 rounded-lg card-hover';
+                
+                const statusColor = permit.status === 'active' ? 'green' : 
+                                  permit.status === 'used' ? 'blue' : 'gray';
+                
+                permitCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h4 class="font-medium text-gray-800">${permit.studentName}</h4>
+                            <p class="text-sm text-gray-600">${permit.studentClass}</p>
+                            <p class="text-sm text-gray-500">رقم البطاقة: ${permit.id}</p>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs bg-${statusColor}-100 text-${statusColor}-800">
+                            ${permit.status === 'active' ? 'نشطة' : permit.status === 'used' ? 'مُستخدمة' : 'منتهية الصلاحية'}
+                        </span>
+                    </div>
+                    <div class="text-sm text-gray-700 mb-2">
+                        <strong>التاريخ:</strong> ${permit.date} | 
+                        <strong>الوقت:</strong> ${permit.timeFrom} - ${permit.timeTo}
+                    </div>
+                    <p class="text-sm text-gray-700 mb-2"><strong>السبب:</strong> ${getPermitReasonText(permit.reason)}</p>
+                    <p class="text-sm text-gray-700 mb-3"><strong>التفاصيل:</strong> ${permit.description}</p>
+                    <div class="flex space-x-2 space-x-reverse">
+                        <button onclick="viewEntryPermit('${permit.id}')" class="flex-1 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                            عرض البطاقة
+                        </button>
+                        ${permit.status === 'active' ? `
+                        <button onclick="markPermitAsUsed('${permit.id}')" class="flex-1 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white px-3 py-2 rounded text-sm transition-all duration-300 transform hover:scale-105">
+                            تم الاستخدام
+                        </button>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(permitCard);
+            });
+        }
+
+        function getPermitReasonText(reason) {
+            const reasons = {
+                'medical': 'ظروف صحية',
+                'family': 'ظروف عائلية',
+                'transport': 'مشاكل في النقل',
+                'weather': 'ظروف جوية',
+                'emergency': 'حالة طارئة',
+                'appointment': 'موعد طبي',
+                'other': 'أخرى'
+            };
+            return reasons[reason] || reason;
+        }
+
+        function viewEntryPermit(permitId) {
+            const permit = entryPermits.find(p => p.id === permitId);
+            if (!permit) return;
+            
+            const student = students.find(s => s.id === permit.studentId);
+            
+            // Fill permit details
+            document.getElementById('viewPermitStudentName').textContent = permit.studentName;
+            document.getElementById('viewPermitStudentClass').textContent = permit.studentClass;
+            document.getElementById('viewPermitStudentId').textContent = permit.studentId;
+            document.getElementById('viewPermitDate').textContent = permit.date;
+            document.getElementById('viewPermitTimeFrom').textContent = permit.timeFrom;
+            document.getElementById('viewPermitTimeTo').textContent = permit.timeTo;
+            document.getElementById('viewPermitReason').textContent = getPermitReasonText(permit.reason);
+            document.getElementById('viewPermitDescription').textContent = permit.description;
+            document.getElementById('viewPermitId').textContent = permit.id;
+            document.getElementById('viewPermitIssueDate').textContent = permit.issueDate;
+            
+            // Generate QR Code with permit details
+            const qrData = JSON.stringify({
+                id: permit.id,
+                student: permit.studentName,
+                class: permit.studentClass,
+                date: permit.date,
+                timeFrom: permit.timeFrom,
+                timeTo: permit.timeTo,
+                reason: permit.reason
+            });
+            
+            const qrCanvas = document.getElementById('permitQrCode');
+            QRCode.toCanvas(qrCanvas, qrData, { width: 150 }, function (error) {
+                if (error) console.error(error);
+            });
+            
+            document.getElementById('entryPermitViewModal').classList.remove('hidden');
+        }
+
+        function closeEntryPermitView() {
+            document.getElementById('entryPermitViewModal').classList.add('hidden');
+        }
+
+        function markPermitAsUsed(permitId) {
+            const permit = entryPermits.find(p => p.id === permitId);
+            if (permit) {
+                permit.status = 'used';
+                permit.usedAt = new Date();
+                loadEntryPermitsList();
+                showNotification('تم تسجيل استخدام بطاقة السماح', 'success');
+            }
+        }
+
+        function printEntryPermit() {
+            window.print();
+        }
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeData();
+            
+            // Initialize empty arrays for production use
+            students = [];
+            teachers = [];
+            parents = [];
+            notifications = [];
+            entryPermits = [];
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99223b19f6052133',t:'MTc2MTA2NTE4NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
